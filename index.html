@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knight Chess</title>
+<style>
+:root{--bg:#101714;--panel:#18221e;--line:#2b3932;--cream:#f0eadc;--muted:#94a49a;--gold:#c6a66b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--cream);font-family:Arial,sans-serif}
+main{max-width:1050px;margin:auto;padding:24px 20px}.top{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:12px 0 22px;color:var(--gold);letter-spacing:2px;font-weight:bold}
+.hero{padding:32px 0 24px}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--gold)}h1{font-size:clamp(36px,6vw,58px);margin:8px 0}h1 em{font-family:Georgia,serif;color:var(--gold)}.sub{color:var(--muted);font-size:14px}
+.layout{display:grid;grid-template-columns:minmax(280px,620px) minmax(240px,1fr);gap:28px;align-items:start}
+.board{display:grid;grid-template-columns:repeat(8,1fr);border:9px solid #29382f;border-radius:7px;overflow:hidden;box-shadow:0 18px 45px #0005;aspect-ratio:1}
+.sq{border:0;position:relative;display:grid;place-items:center;aspect-ratio:1;cursor:pointer;padding:0}.light{background:#e8dfc9}.dark{background:#849783}.sq.sel{background:#d1b66c}.sq.last.light{background:#d9d09c}.sq.last.dark{background:#a4aa72}
+.piece{font-size:clamp(25px,6vw,57px);line-height:1;z-index:2;user-select:none}.white{color:#fffdf4;text-shadow:1px 1px 2px #263329,-1px -1px 1px #263329}.black{color:#202820;text-shadow:0 1px 1px #fff}
+.coord{position:absolute;font-size:10px;left:4px;top:3px;color:#29372e}.dot{position:absolute;width:22%;height:22%;border-radius:50%;background:#263e3299}.ring{position:absolute;inset:4px;border:5px solid #263e3280;border-radius:50%}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:20px}.status{background:#202d26;border:1px solid #334238;padding:15px;border-radius:6px;margin:16px 0}.status small{display:block;color:var(--muted);margin-bottom:8px}.status strong{font-size:17px}
+button.action{padding:11px;border-radius:5px;border:1px solid #405047;background:transparent;color:var(--cream);cursor:pointer;font-weight:bold}button.primary{background:var(--gold);color:#182019;border-color:var(--gold)}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.buttons .primary{grid-column:1/-1}
+.history{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}.moves{max-height:210px;overflow:auto;font-family:monospace;font-size:13px;line-height:2}.moves div{display:grid;grid-template-columns:35px 1fr 1fr;padding:0 6px}.moves div:nth-child(odd){background:#202c25}.muted{color:var(--muted);font-size:12px}footer{border-top:1px solid var(--line);margin-top:35px;padding-top:15px;color:var(--muted);font-size:10px;letter-spacing:2px}
+@media(max-width:760px){.layout{grid-template-columns:1fr;gap:18px}main{padding:16px}.piece{font-size:clamp(25px,9vw,52px)}}
+</style>
+</head>
+<body><main>
+<div class="top"><span>♞ KNIGHT CHESS</span><span style="font-size:10px;color:#94a49a">CLASSIC • TWO PLAYERS</span></div>
+<section class="hero"><div class="eyebrow">THE ROYAL GAME</div><h1>Make your <em>move.</em></h1><div class="sub">A simple, beautiful chess game. Play with a friend on the same device.</div></section>
+<div class="layout"><section><div class="muted" style="padding:0 3px 10px">BLACK · PLAYER 2</div><div id="board" class="board"></div><div class="muted" style="padding:10px 3px 0">WHITE · PLAYER 1</div></section>
+<aside class="panel"><div class="eyebrow">GAME CONTROL</div><h2 style="margin:8px 0 0">Game room</h2>
+<div class="status"><small>CURRENT STATUS</small><strong id="status">White to move</strong><p id="help" class="muted">Select a piece, then choose a highlighted square.</p></div>
+<div class="buttons"><button class="action primary" id="new">＋ New game</button><button class="action" id="undo">↶ Undo</button><button class="action" id="flip">⇅ Flip board</button></div>
+<div class="history"><b style="font-size:14px">Move history</b><div id="moves" class="moves muted" style="margin-top:12px">Your game begins with the first move.</div></div>
+<p class="muted" style="margin-top:20px">Tip: Tap one of your pieces to see its legal moves.</p></aside></div>
+<footer>KNIGHT CHESS <span style="float:right">BUILT FOR THE LOVE OF THE GAME</span></footer>
+</main>
+<script type="module">
+import { Chess } from "https://cdnjs.cloudflare.com/ajax/libs/chess.js/1.4.0/chess.js";
+const game=new Chess();let selected=null,targets=[],flipped=false,last=null;
+const board=document.getElementById('board'),status=document.getElementById('status'),help=document.getElementById('help'),moves=document.getElementById('moves');
+const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+function render(){
+ board.innerHTML='';const files=flipped?'hgfedcba':'abcdefgh',ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];
+ for(const rank of ranks)for(const file of files){const sq=file+rank,p=game.get(sq),light=('abcdefgh'.indexOf(file)+rank)%2===0;
+ const b=document.createElement('button');b.className='sq '+(light?'light':'dark')+(selected===sq?' sel':'')+((last&&(last.from===sq||last.to===sq))?' last':'');
+ if(file===files[0]){const c=document.createElement('span');c.className='coord';c.textContent=rank;b.append(c)}
+ if(p){const x=document.createElement('span');x.className='piece '+(p.color==='w'?'white':'black');x.textContent=glyph[p.color+p.type];b.append(x)}
+ if(targets.includes(sq)){const x=document.createElement('span');x.className=p?'ring':'dot';b.append(x)}
+ b.addEventListener('click',()=>click(sq));board.append(b);
+ }
+ const turn=game.turn()==='w'?'White':'Black';
+ status.textContent=game.isCheckmate()?`Checkmate — ${turn==='White'?'Black':'White'} wins!`:game.isStalemate()?'Draw — stalemate':game.isDraw()?'Game drawn':game.isCheck()?`${turn} is in check`:`${turn} to move`;
+ help.textContent=game.isGameOver()?'Start a new game to play again.':'Select a piece, then choose a highlighted square.';
+ const hist=game.history();if(!hist.length)moves.textContent='Your game begins with the first move.';else{moves.innerHTML='';for(let i=0;i<hist.length;i+=2){const row=document.createElement('div');for(const val of [i/2+1+'.',hist[i],hist[i+1]||'']){const s=document.createElement('span');s.textContent=val;row.append(s)}moves.append(row)}}
+}
+function click(sq){if(game.isGameOver())return;const piece=game.get(sq);
+ if(selected&&targets.includes(sq)){try{const moving=game.get(selected);let promotion='q';if(moving?.type==='p'&&(sq.endsWith('8')||sq.endsWith('1'))){const choice=prompt('Promote pawn to: q (queen), r (rook), b (bishop), n (knight)','q');promotion=['q','r','b','n'].includes((choice||'q').toLowerCase())?(choice||'q').toLowerCase():'q'}last=game.move({from:selected,to:sq,promotion});}catch(e){}selected=null;targets=[];render();return}
+ if(piece&&piece.color===game.turn()){selected=sq;targets=game.moves({square:sq,verbose:true}).map(m=>m.to)}else{selected=null;targets=[]}render()}
+document.getElementById('new').onclick=()=>{game.reset();selected=null;targets=[];last=null;render()};
+document.getElementById('undo').onclick=()=>{game.undo();selected=null;targets=[];last=game.history({verbose:true}).slice(-1)[0]||null;render()};
+document.getElementById('flip').onclick=()=>{flipped=!flipped;render()};
+render();
+</script></body></html>
